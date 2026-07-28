@@ -1,0 +1,118 @@
+
+
+section .data
+
+	;line is to clear screen
+       
+        clearScreen db 27,'[23',27, '[H'  
+        clearLen equ $ -clearScreen
+
+
+	;cursor position to row 5
+
+        cursorPosition db 27, '[5;1H'
+        cursorLen equ $ - cursorPosition
+
+	;line intended to prompt user to enter number
+
+        pMessage db 'Input any number(1-9): ' 
+                                                        
+
+        pLen equ $ - pMessage
+	
+	;displayed message if input is invalid
+
+        errorMessage db 'Invalid input or not divisible by 3',10
+        errorLen equ $ - errorMessage
+
+	;Message displayed if number can be divided by 3
+
+        results db'The result is: divisible by 3',10
+        resultLen equ $ - results
+
+section .bss
+        Number resb 1
+
+section .text
+; entry point for the linker
+
+global _start
+_start:
+; following line clears the screen
+
+        mov rax, 1
+        mov rdi, 1
+        mov rsi, clearScreen
+        mov rdx, clearLen
+        syscall
+
+
+;curser movement
+
+        mov rax, 1
+        mov rdi, 1
+        mov rsi, cursorPosition
+        mov rdx, cursorLen
+        syscall
+
+;prompt displayer
+        mov rax, 1
+        mov rdi, 1
+        mov rsi,pMessage
+        mov rdx,pLen
+        syscall
+
+;read number/input
+        mov rax, 0
+        mov rdi, 0
+        mov rsi, Number
+        mov rdx, 1
+        syscall
+
+;converts Ascii to Number
+        movzx rbx, byte[Number]
+        sub rbx, '0'
+
+;range(1-9)
+        cmp rbx, 1
+        jl Show_error
+
+        cmp rbx, 9
+        jg Show_error
+
+;division by 3
+        mov rax, rbx
+        xor rdx, rdx
+        mov rcx, 3
+        div rcx
+
+;check remainder
+        cmp rdx, 0
+        jne Show_error
+
+        jmp Show_results
+Show_error:
+        mov rax, 1
+        mov rdi, 1
+        mov rsi, errorMessage
+        mov rdx,errorLen
+        syscall
+
+        jmp exit
+
+
+
+Show_result:
+        mov rax, 1
+        mov rdi, 1
+        mov rsi, results
+        mov rdx, resultLen
+        syscall
+
+; exit the program 
+
+exit:
+
+        mov rax,60
+        xor rdi, rdi
+        syscall
